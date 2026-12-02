@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>poses.py Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: same chunk-by-chunk format as wiggle-explained, plus a pose table and routine strip */
+:root{
+  --bg:#f3f6fb; --surface:#fff; --fg:#1b2333; --muted:#5b6678; --line:#d9e1ee;
+  --accent:#ff6b4a; --accent-soft:#ffe4dc; --blue:#3b6fe0; --blue-soft:#dde7fd;
+  --code-bg:#1b2333; --code-fg:#e6ebf3; --code-dim:#8b97ab; --code-kw:#ff9b82; --code-str:#9ee6b8; --code-fn:#9cbcff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#10141c; --surface:#181e2a; --fg:#e9eef6; --muted:#9ba6b8; --line:#2a3446;
+  --accent:#ff8466; --accent-soft:#3b221c; --blue:#7aa2ff; --blue-soft:#1f2b48;
+  --code-bg:#0b0f16; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--body)}
+main{max-width:1000px;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800}
+h2{font-size:1.35rem;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);font-size:1.15rem;max-width:60ch;margin-top:10px}
+code{font:600 .88em var(--mono);background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:5px}
+.card{background:var(--surface);border-radius:20px;padding:22px 24px;box-shadow:0 8px 24px rgba(27,35,51,.07);display:flex;flex-direction:column;gap:12px}
+.card p{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;min-width:560px}
+th,td{padding:8px 10px;text-align:center;border-bottom:1px solid var(--line);font-size:.92rem}
+th{font-weight:700;color:var(--muted);font-size:.8rem}
+td:first-child,th:first-child{text-align:left;font-weight:700}
+td.z{color:var(--muted)}
+td.p{color:var(--blue);font-weight:700}
+td.n{color:var(--accent);font-weight:700}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.strip div{flex:none;background:var(--blue-soft);color:var(--blue);border-radius:10px;padding:8px 12px;font-weight:700;font-size:.85rem;text-align:center}
+.strip div.w{background:var(--accent-soft);color:var(--accent)}
+.strip span{display:block;font:400 .72rem var(--mono);color:var(--muted)}
+.chunk{display:grid;grid-template-columns:1.15fr 1fr;background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(27,35,51,.07)}
+@media (max-width:760px){.chunk{grid-template-columns:1fr}}
+.chunk>*{min-width:0}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);font:14px/1.6 var(--mono);padding:20px;overflow-x:auto}
+.c{color:var(--code-dim)}.k{color:var(--code-kw)}.s{color:var(--code-str)}.f{color:var(--code-fn)}
+.explain{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.step{font:700 .8rem var(--body);color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.explain p{color:var(--muted)}
+.explain p b{color:var(--fg)}
+.tip{background:var(--accent-soft);border-radius:16px;padding:18px 20px}
+.tip h2{color:var(--accent);margin-bottom:8px}
+.tip ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+svg text{font-family:var(--body)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>What poses.py does</h1>
+    <p class="lede">The arm runs a little routine: home, reach forward, back home, wave, home. It glides between positions instead of snapping.</p>
+  </header>
+
+  <div class="card">
+    <h2>The big idea: a pose is 6 numbers</h2>
+    <p>A <b>pose</b> is one angle for each servo. Set all 6 and the arm holds that position. This table is the whole "choreography". Change a number here and the move changes.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Pose</th><th>pan</th><th>lift</th><th>elbow</th><th>wrist flex</th><th>wrist roll</th><th>gripper</th></tr>
+      <tr><td>home</td><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="z">0</td></tr>
+      <tr><td>reach</td><td class="z">0</td><td class="p">0.8</td><td class="n">−0.6</td><td class="p">0.3</td><td class="z">0</td><td class="p">1.0</td></tr>
+      <tr><td>wave_up</td><td class="z">0</td><td class="n">−0.4</td><td class="n">−1.2</td><td class="z">0</td><td class="z">0</td><td class="z">0</td></tr>
+      <tr><td>wave_left</td><td class="z">0</td><td class="n">−0.4</td><td class="n">−1.2</td><td class="p">0.6</td><td class="z">0</td><td class="z">0</td></tr>
+      <tr><td>wave_right</td><td class="z">0</td><td class="n">−0.4</td><td class="n">−1.2</td><td class="n">−0.6</td><td class="z">0</td><td class="z">0</td></tr>
+    </table></div>
+    <p>The wave is just the wrist flipping between <code>+0.6</code> and <code>−0.6</code> while the rest of the arm holds still.</p>
+  </div>
+
+  <div class="card">
+    <h2>The routine, in order</h2>
+    <p>Each step is a pose plus how many seconds to take getting there. When it reaches the end, it starts over.</p>
+    <div class="strip">
+      <div>home<span>1.0s</span></div><div>reach<span>2.0s</span></div><div>home<span>1.5s</span></div><div>wave_up<span>1.5s</span></div>
+      <div class="w">left<span>0.4s</span></div><div class="w">right<span>0.4s</span></div><div class="w">left<span>0.4s</span></div><div class="w">right<span>0.4s</span></div>
+      <div>wave_up<span>0.4s</span></div><div>home<span>1.5s</span></div>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">def</span> <span class="f">move_to</span>(viewer, start, goal, seconds):
+    steps = int(seconds / model.opt.timestep)
+    <span class="k">for</span> step <span class="k">in</span> range(steps + <span class="s">1</span>):
+        frac = step / steps
+        frac = frac * frac * (<span class="s">3</span> - <span class="s">2</span> * frac)
+        set_pose([a + (b - a) * frac
+                  <span class="k">for</span> a, b <span class="k">in</span> zip(start, goal)])
+        mujoco.mj_step(model, data)
+        viewer.sync()</pre>
+    <div class="explain">
+      <span class="step">The smooth-movement trick</span>
+      <p>To go from pose A to pose B, it doesn't jump. It splits the move into hundreds of tiny steps.</p>
+      <p><code>frac</code> goes from <b>0</b> (still at A) to <b>1</b> (arrived at B). Halfway through, each joint is halfway between its A angle and its B angle.</p>
+      <p>The <code>frac * frac * (3 - 2 * frac)</code> line makes it <b>start slow, speed up, then slow down</b>, so it looks natural instead of robotic.</p>
+      <svg viewBox="0 0 300 110" role="img" aria-label="Ease in and out curve compared to a straight line">
+        <line x1="20" y1="95" x2="290" y2="95" stroke="var(--line)"/>
+        <line x1="20" y1="95" x2="20" y2="10" stroke="var(--line)"/>
+        <line x1="20" y1="95" x2="280" y2="12" stroke="var(--muted)" stroke-dasharray="4 4"/>
+        <path d="M20 95 C110 95,190 12,280 12" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <text x="24" y="20" font-size="11" fill="var(--muted)">at B</text>
+        <text x="24" y="90" font-size="11" fill="var(--muted)">at A</text>
+        <text x="200" y="76" font-size="11" fill="var(--accent)">smooth (used)</text>
+        <text x="110" y="40" font-size="11" fill="var(--muted)">constant speed</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">while</span> viewer.is_running():
+    <span class="k">for</span> name, seconds <span class="k">in</span> ROUTINE:
+        print(<span class="s">f"-> {name}"</span>)
+        move_to(viewer, current, POSES[name], seconds)
+        current = POSES[name]</pre>
+    <div class="explain">
+      <span class="step">The main loop</span>
+      <p>For each step in the routine, it glides from wherever the arm is now to the next pose, then remembers that as the new starting point.</p>
+      <p>It also prints each pose name in Terminal, so you can see which step it's on.</p>
+    </div>
+  </div>
+
+  <div class="tip">
+    <h2>Things to ask for next</h2>
+    <ul>
+      <li>"Make it wave 5 times" or "make the wave faster": that just edits the routine list.</li>
+      <li>"Add a pose where it looks left": that's a new row in the pose table.</li>
+      <li>The real arm runs on the same idea: poses plus smooth moves between them.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

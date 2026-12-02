@@ -1,0 +1,347 @@
+<!doctype html>
+<!--
+  HOW TO WRITE IN HERE
+  - Open the page: double-click notes.html (or run:  open notes.html)
+  - Notes: type inside any  <div class="notes"> </div>  like this:
+        <p>one paragraph</p>
+        <ul><li>a bullet</li><li>another bullet</li></ul>
+  - Code: paste Python as-is between
+        <script type="text/plain" class="code">   and   </script>
+    No escaping needed, < and > are fine in there.
+  - Empty boxes show a dashed "write here" placeholder until you fill them.
+  - Graphs and videos come from judge_results/, so they update every time you run the judge.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Brain Notes</title>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --text: #1d1d1b;
+    --muted: #6b6a66;
+    --line: #e4e1da;
+    --accent: #c2541b;
+    --code-bg: #f3f1ec;
+    --empty: #b9b5ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614;
+      --surface: #1e1e1b;
+      --text: #ecebe6;
+      --muted: #9d9b94;
+      --line: #33322e;
+      --accent: #f08a4b;
+      --code-bg: #24241f;
+      --empty: #5c5a54;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161614;
+    --surface: #1e1e1b;
+    --text: #ecebe6;
+    --muted: #9d9b94;
+    --line: #33322e;
+    --accent: #f08a4b;
+    --code-bg: #24241f;
+    --empty: #5c5a54;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .page {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 760px);
+    gap: 48px;
+    justify-content: center;
+    padding: 48px 24px 96px;
+  }
+  nav {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    font-size: 14px;
+  }
+  nav .label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  nav a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 4px 0;
+  }
+  nav a:hover { color: var(--accent); }
+
+  header h1 { font-size: 36px; line-height: 1.15; margin: 0 0 6px; }
+  header p { color: var(--muted); margin: 0; }
+
+  section {
+    border-top: 1px solid var(--line);
+    margin-top: 48px;
+    padding-top: 32px;
+  }
+  h2 { font-size: 24px; margin: 0 0 4px; }
+  h2 .num {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    margin-right: 10px;
+  }
+  h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 28px 0 8px;
+  }
+
+  .notes p { margin: 0 0 12px; }
+  .notes ul, .notes ol { margin: 0 0 12px; padding-left: 22px; }
+  .is-empty {
+    border: 1.5px dashed var(--line);
+    border-radius: 8px;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    color: var(--empty);
+    font-size: 14px;
+  }
+  .is-empty::before { content: "write here"; }
+
+  pre {
+    background: var(--code-bg);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin: 0;
+  }
+  pre.is-empty::before { content: "paste your code here"; font-family: inherit; }
+
+  figure { margin: 0 0 12px; }
+  figure img, figure video {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: block;
+  }
+  .media { display: grid; gap: 12px; margin-bottom: 12px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td:empty::before { content: "–"; color: var(--empty); }
+
+  @media (max-width: 860px) {
+    .page { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 32px 16px 64px; }
+    nav { display: none; }
+    header h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav>
+  <div class="label">Contents</div>
+  <a href="#setup">The setup</a>
+  <a href="#scoreboard">Scoreboard</a>
+  <a href="#level0">0 · Statue</a>
+  <a href="#level1">1 · Parrot</a>
+  <a href="#level2">2 · Average Parrot</a>
+  <a href="#level3">3 · Lookup</a>
+  <a href="#lessons">Big lessons</a>
+  <a href="#next">Up next</a>
+</nav>
+
+<main>
+
+<header>
+  <h1>Robot Brain</h1>
+  <p>My notes on writing robot brains for the SO-101 van task.</p>
+</header>
+
+<!-- ============================== THE SETUP ============================== -->
+<section id="setup">
+  <h2>The setup</h2>
+
+  <h3>The task</h3>
+  <div class="notes"></div>
+
+  <h3>State vs action</h3>
+  <div class="notes"></div>
+
+  <h3>Quiz vs solo run</h3>
+  <div class="notes"></div>
+
+  <h3>How the sim grades a grab</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== SCOREBOARD ============================== -->
+<section id="scoreboard">
+  <h2>Scoreboard</h2>
+  <h3>Every brain so far</h3>
+  <table>
+    <thead>
+      <tr><th>Level</th><th>Brain</th><th>Vans</th><th>Quiz miss</th><th>Solo-run joint miss</th></tr>
+    </thead>
+    <tbody>
+      <!-- fill in the empty cells, e.g. <td>1/5</td> -->
+      <tr><td>0</td><td>Statue</td><td></td><td></td><td></td></tr>
+      <tr><td>1</td><td>Parrot</td><td></td><td></td><td></td></tr>
+      <tr><td>2</td><td>Average Parrot</td><td></td><td></td><td></td></tr>
+      <tr><td>3</td><td>Lookup</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================== LEVEL 0 ============================== -->
+<section id="level0">
+  <h2><span class="num">0</span>Statue</h2>
+
+  <h3>The idea</h3>
+  <div class="notes"></div>
+
+  <h3>My code</h3>
+  <script type="text/plain" class="code"></script>
+
+  <h3>Results</h3>
+  <div class="media">
+    <figure><img src="judge_results/level0.png" alt="Judge graph for Level 0"></figure>
+    <figure><video src="judge_results/level0_spot1.mp4" controls muted playsinline></video></figure>
+  </div>
+  <div class="notes"></div>
+
+  <h3>What I learned</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== LEVEL 1 ============================== -->
+<section id="level1">
+  <h2><span class="num">1</span>Parrot</h2>
+
+  <h3>The idea</h3>
+  <div class="notes"></div>
+
+  <h3>My code</h3>
+  <script type="text/plain" class="code"></script>
+
+  <h3>Results</h3>
+  <div class="media">
+    <figure><img src="judge_results/level1.png" alt="Judge graph for Level 1"></figure>
+    <figure><video src="judge_results/level1_spot1.mp4" controls muted playsinline></video></figure>
+  </div>
+  <div class="notes"></div>
+
+  <h3>What I learned</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== LEVEL 2 ============================== -->
+<section id="level2">
+  <h2><span class="num">2</span>Average Parrot</h2>
+
+  <h3>The idea</h3>
+  <div class="notes"></div>
+
+  <h3>My code</h3>
+  <script type="text/plain" class="code"></script>
+
+  <h3>Results</h3>
+  <div class="media">
+    <figure><img src="judge_results/level2.png" alt="Judge graph for Level 2"></figure>
+    <figure><video src="judge_results/level2_spot1.mp4" controls muted playsinline></video></figure>
+  </div>
+  <div class="notes"></div>
+
+  <h3>What I learned</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== LEVEL 3 ============================== -->
+<section id="level3">
+  <h2><span class="num">3</span>Lookup</h2>
+
+  <h3>The idea</h3>
+  <div class="notes"></div>
+
+  <h3>My code</h3>
+  <script type="text/plain" class="code"></script>
+
+  <h3>Results</h3>
+  <div class="media">
+    <figure><img src="judge_results/level3.png" alt="Judge graph for Level 3"></figure>
+    <figure><video src="judge_results/level3_spot1.mp4" controls muted playsinline></video></figure>
+  </div>
+  <div class="notes"></div>
+
+  <h3>What I learned</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== BIG LESSONS ============================== -->
+<section id="lessons">
+  <h2>Big lessons</h2>
+  <h3>Things that apply to every brain</h3>
+  <div class="notes"></div>
+</section>
+
+<!-- ============================== UP NEXT ============================== -->
+<section id="next">
+  <h2>Up next</h2>
+  <h3>Level 4, Bonus, Bonus 2</h3>
+  <div class="notes"></div>
+</section>
+
+</main>
+</div>
+
+<script>
+  // Turn each <script type="text/plain" class="code"> into a visible code block.
+  document.querySelectorAll('script.code').forEach(function (block) {
+    var text = block.textContent.replace(/^\n+|\s+$/g, '');
+    var pre = document.createElement('pre');
+    var code = document.createElement('code');
+    code.textContent = text;
+    pre.appendChild(code);
+    if (!text) pre.classList.add('is-empty');
+    block.replaceWith(pre);
+  });
+
+  // Show a dashed "write here" box for any notes area you haven't filled in yet.
+  document.querySelectorAll('.notes').forEach(function (el) {
+    if (!el.textContent.trim() && !el.querySelector('img, video, table')) el.classList.add('is-empty');
+  });
+
+  // Hide a graph or video if the judge hasn't made it yet.
+  document.querySelectorAll('figure img, figure video').forEach(function (m) {
+    m.addEventListener('error', function () { m.closest('figure').style.display = 'none'; });
+  });
+</script>
+</body>
+</html>

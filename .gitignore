@@ -1,0 +1,12 @@
+# macOS and Python junk
+.DS_Store
+__pycache__/
+*.pyc
+
+# Big or generated stuff: stays on this Mac, never goes to GitHub
+# - outputs/: training checkpoints (8+ GB) and camera captures
+# - colab/*.zip: the dataset zip for Colab (580 MB, over GitHub's 100 MB limit)
+# - sim/SO-ARM100/: someone else's repo (the robot model), clone it yourself (see README)
+outputs/
+colab/*.zip
+sim/SO-ARM100/

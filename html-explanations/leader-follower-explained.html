@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leader Follower Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: same chunk-by-chunk format as the other explainers, opening with a diagram of the copy loop */
+:root{
+  --bg:#f3f6fb; --surface:#fff; --fg:#1b2333; --muted:#5b6678; --line:#d9e1ee;
+  --accent:#ff6b4a; --accent-soft:#ffe4dc; --blue:#3b6fe0; --blue-soft:#dde7fd;
+  --code-bg:#1b2333; --code-fg:#e6ebf3; --code-dim:#8b97ab; --code-kw:#ff9b82; --code-str:#9ee6b8; --code-fn:#9cbcff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#10141c; --surface:#181e2a; --fg:#e9eef6; --muted:#9ba6b8; --line:#2a3446;
+  --accent:#ff8466; --accent-soft:#3b221c; --blue:#7aa2ff; --blue-soft:#1f2b48;
+  --code-bg:#0b0f16; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--body)}
+main{max-width:1000px;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800}
+h2{font-size:1.35rem;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);font-size:1.15rem;max-width:60ch;margin-top:10px}
+code{font:600 .88em var(--mono);background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:5px}
+.card{background:var(--surface);border-radius:20px;padding:22px 24px;box-shadow:0 8px 24px rgba(27,35,51,.07);display:flex;flex-direction:column;gap:12px}
+.card p,.card li{color:var(--muted)}
+.card ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.fig{overflow-x:auto}.fig svg{display:block;width:100%;min-width:520px;height:auto}
+.chunk{display:grid;grid-template-columns:1.15fr 1fr;background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(27,35,51,.07)}
+@media (max-width:760px){.chunk{grid-template-columns:1fr}}
+.chunk>*{min-width:0}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);font:14px/1.6 var(--mono);padding:20px;overflow-x:auto}
+.c{color:var(--code-dim)}.k{color:var(--code-kw)}.s{color:var(--code-str)}.f{color:var(--code-fn)}
+.explain{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.step{font:700 .8rem var(--body);color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.explain p{color:var(--muted)}
+.explain p b{color:var(--fg)}
+.tip{background:var(--accent-soft);border-radius:16px;padding:18px 20px}
+.tip h2{color:var(--accent);margin-bottom:8px}
+.tip ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+svg text{font-family:var(--body)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>How the leader-follower sim works</h1>
+    <p class="lede">Two arms in one scene. You drag sliders to move the blue leader, and the white follower copies it, hundreds of times a second.</p>
+  </header>
+
+  <div class="card fig">
+    <svg viewBox="0 0 640 170" role="img" aria-label="You drag sliders, the leader's joint angles are read, and sent to the follower's servos">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+      <rect x="10" y="40" width="150" height="90" rx="16" fill="var(--accent-soft)"/>
+      <text x="85" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fg)">You</text>
+      <text x="85" y="102" text-anchor="middle" font-size="12" fill="var(--muted)">drag sliders</text>
+      <line x1="165" y1="85" x2="225" y2="85" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#a)"/>
+      <rect x="230" y="40" width="170" height="90" rx="16" fill="var(--blue-soft)"/>
+      <text x="315" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="var(--blue)">Blue leader</text>
+      <text x="315" y="102" text-anchor="middle" font-size="12" fill="var(--muted)">its joints move</text>
+      <line x1="405" y1="85" x2="465" y2="85" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#a)"/>
+      <text x="435" y="72" text-anchor="middle" font-size="11" fill="var(--muted)">copy angles</text>
+      <rect x="470" y="40" width="160" height="90" rx="16" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>
+      <text x="550" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fg)">White follower</text>
+      <text x="550" y="102" text-anchor="middle" font-size="12" fill="var(--muted)">servos go there</text>
+      <path d="M550 136 C550 165, 315 165, 315 136" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#a)"/>
+      <text x="432" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">repeat ~500× per second</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h2>How to use it</h2>
+    <ol>
+      <li>Run <code>mjpython leader_follower.py</code> from the <code>sim</code> folder.</li>
+      <li>In the window, open the <b>Control</b> panel on the right side.</li>
+      <li>Drag the sliders named <code>leader_…</code>, and the white arm copies the blue one.</li>
+      <li>Ignore the <code>follower_…</code> sliders. The script overwrites them every step.</li>
+    </ol>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">for</span> prefix, y <span class="k">in</span> [(<span class="s">"leader_"</span>, <span class="s">0.2</span>),
+                  (<span class="s">"follower_"</span>, -<span class="s">0.2</span>)]:
+    arm = mujoco.MjSpec.from_file(str(ARM))
+    frame = spec.worldbody.add_frame(pos=[<span class="s">0</span>, y, <span class="s">0</span>])
+    spec.attach(arm, prefix=prefix, frame=frame)</pre>
+    <div class="explain">
+      <span class="step">1 · Build two arms</span>
+      <p>It loads the same robot model <b>twice</b> and places one copy on the left and one on the right.</p>
+      <p>Each copy gets a name tag, <code>leader_</code> or <code>follower_</code>, stuck on the front of every part. Otherwise both would have a joint called "elbow_flex" and the computer couldn't tell them apart.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">for</span> i <span class="k">in</span> range(model.nmat):
+    name = model.material(i).name
+    <span class="k">if</span> <span class="s">"sts3215"</span> <span class="k">not in</span> name:
+        model.mat_rgba[i] = BLUE <span class="k">if</span> name.startswith(<span class="s">"leader_"</span>) <span class="k">else</span> WHITE</pre>
+    <div class="explain">
+      <span class="step">2 · Color them</span>
+      <p>The leader is painted blue and the follower white, so you can tell them apart. The black servos are left alone on both.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">for</span> joint_adr, motor <span class="k">in</span> zip(leader_joints, follower_motors):
+    data.ctrl[motor] = data.qpos[joint_adr]</pre>
+    <div class="explain">
+      <span class="step">3 · The actual leader-follower part</span>
+      <p>These two lines are the whole idea. For each of the 6 joints:</p>
+      <p><b>Read</b> where the leader's joint is right now (<code>qpos</code> = joint position), then <b>tell</b> the follower's matching servo to go to that angle (<code>ctrl</code> = servo command).</p>
+      <p>This is exactly what <code>lerobot-teleoperate</code> does on the real arms.</p>
+    </div>
+  </div>
+
+  <div class="tip">
+    <h2>Ideas to ask for next</h2>
+    <ul>
+      <li>"Mirror mode": the follower moves the opposite way.</li>
+      <li>"Lag": the follower copies half a second late, so you can see the delay.</li>
+      <li>"Keyboard control": drive the leader with keys instead of sliders.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

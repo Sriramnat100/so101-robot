@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wiggle.py Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column; each chunk of code sits beside (or above, on phones) its plain-English explanation */
+:root{
+  --bg:#f3f6fb; --surface:#fff; --fg:#1b2333; --muted:#5b6678; --line:#d9e1ee;
+  --accent:#ff6b4a; --accent-soft:#ffe4dc; --blue:#3b6fe0; --blue-soft:#dde7fd;
+  --code-bg:#1b2333; --code-fg:#e6ebf3; --code-dim:#8b97ab; --code-kw:#ff9b82; --code-str:#9ee6b8; --code-fn:#9cbcff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#10141c; --surface:#181e2a; --fg:#e9eef6; --muted:#9ba6b8; --line:#2a3446;
+  --accent:#ff8466; --accent-soft:#3b221c; --blue:#7aa2ff; --blue-soft:#1f2b48;
+  --code-bg:#0b0f16; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--body)}
+main{max-width:1000px;margin:0 auto;padding:40px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800}
+h2{font-size:1.35rem;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);font-size:1.15rem;max-width:60ch;margin-top:10px}
+code{font:600 .88em var(--mono);background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:5px}
+.big{background:var(--surface);border-radius:20px;padding:22px 24px;box-shadow:0 8px 24px rgba(27,35,51,.07)}
+.big ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.chunk{display:grid;grid-template-columns:1.15fr 1fr;gap:0;background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(27,35,51,.07)}
+@media (max-width:760px){.chunk{grid-template-columns:1fr}}
+.chunk>*{min-width:0}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);font:14px/1.6 var(--mono);padding:20px;overflow-x:auto}
+.c{color:var(--code-dim)}.k{color:var(--code-kw)}.s{color:var(--code-str)}.f{color:var(--code-fn)}
+.explain{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.step{font:700 .8rem var(--body);color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.explain p{color:var(--muted)}
+.explain p b{color:var(--fg)}
+.timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.timeline div{background:var(--blue-soft);border-radius:8px;padding:8px 4px;text-align:center;font-size:.78rem;font-weight:600;color:var(--blue)}
+.timeline div span{display:block;font:400 .7rem var(--mono);color:var(--muted)}
+.tip{background:var(--accent-soft);border-radius:16px;padding:18px 20px}
+.tip h2{color:var(--accent);margin-bottom:8px}
+.tip ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+svg text{font-family:var(--body)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>What wiggle.py does</h1>
+    <p class="lede">Your starter script for the SO-101 simulator, explained chunk by chunk in plain English.</p>
+  </header>
+
+  <div class="big">
+    <h2>The whole thing in four steps</h2>
+    <ol>
+      <li>Load the 3D model of the arm.</li>
+      <li>Open a window that shows it.</li>
+      <li>Over and over: pick one joint and tell its servo to swing back and forth.</li>
+      <li>Move the physics forward a tiny bit, redraw the window, repeat.</li>
+    </ol>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">import</span> math
+<span class="k">import</span> time
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> mujoco
+<span class="k">import</span> mujoco.viewer</pre>
+    <div class="explain">
+      <span class="step">1 · Grab the tools</span>
+      <p><b>Imports</b> load code other people wrote so you can use it.</p>
+      <p><code>math</code> is for the sine wave, <code>time</code> is the clock, <code>Path</code> handles file locations, and <code>mujoco</code> is the physics simulator with its 3D viewer.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre>SCENE = Path(__file__).parent / <span class="s">"SO-ARM100/Simulation/SO101/scene.xml"</span>
+
+JOINTS = [<span class="s">"shoulder_pan"</span>, <span class="s">"shoulder_lift"</span>,
+          <span class="s">"elbow_flex"</span>, <span class="s">"wrist_flex"</span>,
+          <span class="s">"wrist_roll"</span>, <span class="s">"gripper"</span>]</pre>
+    <div class="explain">
+      <span class="step">2 · Set things up</span>
+      <p><code>SCENE</code> is where the robot's 3D model file lives. It describes the arm's shape, its joints, and the floor.</p>
+      <p><code>JOINTS</code> is a list of the 6 servos, from the base up. These are the <b>same names as the real arm's motors</b>.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre>model = mujoco.MjModel.from_xml_path(str(SCENE))
+data  = mujoco.MjData(model)</pre>
+    <div class="explain">
+      <span class="step">3 · Build the robot</span>
+      <p><b>model</b> is the blueprint: shapes, weights, joint limits. It never changes.</p>
+      <p><b>data</b> is the live state: where every joint is right now and what each servo is told to do. It changes every moment.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">def</span> <span class="f">set_joint</span>(name, angle):
+    data.ctrl[model.actuator(name).id] = angle</pre>
+    <div class="explain">
+      <span class="step">4 · A helper to move one servo</span>
+      <p><code>set_joint("elbow_flex", 0.5)</code> means <b>"elbow servo, go to 0.5 radians"</b>.</p>
+      <p>It finds that servo's slot number and writes the target angle into <code>data.ctrl</code>, the list of commands. The servo then moves there, just like a real one.</p>
+      <p>Radians are another way to measure angles: 1 radian ≈ 57°, and 0.6 ≈ 34°.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre><span class="k">with</span> mujoco.viewer.launch_passive(model, data) <span class="k">as</span> viewer:
+    start = time.time()
+    <span class="k">while</span> viewer.is_running():
+        t = time.time() - start</pre>
+    <div class="explain">
+      <span class="step">5 · Open the window and start the loop</span>
+      <p>This opens the 3D window. <code>while viewer.is_running()</code> means <b>keep going until you close the window</b>.</p>
+      <p><code>t</code> is how many seconds have passed since it started. Everything below uses <code>t</code> to decide what to do.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre>        active = JOINTS[int(t // 3) % len(JOINTS)]</pre>
+    <div class="explain">
+      <span class="step">6 · Whose turn is it?</span>
+      <p>This picks which joint moves right now. <code>t // 3</code> counts how many 3-second blocks have passed. <code>% 6</code> wraps back to the start after the last joint.</p>
+      <div class="timeline" aria-label="Which joint moves at each time">
+        <div>pan<span>0–3s</span></div><div>lift<span>3–6s</span></div><div>elbow<span>6–9s</span></div><div>wrist<span>9–12s</span></div><div>roll<span>12–15s</span></div><div>grip<span>15–18s</span></div>
+      </div>
+      <p>Then it loops back to pan at 18s.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre>        <span class="k">for</span> name <span class="k">in</span> JOINTS:
+            <span class="k">if</span> name == active:
+                set_joint(name, 0.6 * math.sin(2 * t))
+            <span class="k">else</span>:
+                set_joint(name, 0.0)</pre>
+    <div class="explain">
+      <span class="step">7 · Tell every servo where to go</span>
+      <p>The <b>active joint</b> follows a sine wave, which swings smoothly between −0.6 and +0.6. Every other joint goes to 0 and stays still.</p>
+      <svg viewBox="0 0 320 90" role="img" aria-label="A sine wave swinging between plus and minus 0.6">
+        <line x1="20" y1="45" x2="310" y2="45" stroke="var(--line)" stroke-width="1.5"/>
+        <path d="M20 45 C40 5,60 5,80 45 S120 85,140 45 S180 5,200 45 S240 85,260 45 S300 5,310 25" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <text x="2" y="14" font-size="11" fill="var(--muted)">+0.6</text>
+        <text x="2" y="86" font-size="11" fill="var(--muted)">−0.6</text>
+        <text x="282" y="60" font-size="11" fill="var(--muted)">time →</text>
+      </svg>
+      <p>In the real code this is written on one line with <code>if … else</code>, but it means the same thing.</p>
+    </div>
+  </div>
+
+  <div class="chunk">
+<pre>        mujoco.mj_step(model, data)
+        viewer.sync()
+        time.sleep(model.opt.timestep)</pre>
+    <div class="explain">
+      <span class="step">8 · Advance time and redraw</span>
+      <p><code>mj_step</code> runs the physics for one tiny slice of time (about 2 milliseconds): the servos push, gravity pulls, and the arm moves a little.</p>
+      <p><code>viewer.sync()</code> redraws the window, and <code>sleep</code> waits so it runs at real-world speed instead of as fast as possible.</p>
+      <p>Then it loops back to step 6, hundreds of times a second.</p>
+    </div>
+  </div>
+
+  <div class="tip">
+    <h2>How this connects to the real robot</h2>
+    <ul>
+      <li>The real arm works the same way: you send each servo a target angle in a fast loop.</li>
+      <li>The joint names match, so what you learn here carries straight over.</li>
+      <li>Try it: change <code>0.6</code> to <code>1.2</code> for bigger swings, or <code>2 * t</code> to <code>5 * t</code> to go faster.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
