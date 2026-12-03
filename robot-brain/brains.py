@@ -3,6 +3,8 @@
 #   Level0 = Statue, Level1 = Parrot, Level2 = Average Parrot
 
 import numpy as np
+import torch
+import torch.nn as nn
 
 
 class Level0:
@@ -160,49 +162,107 @@ class Level3:
         
         return smallestAction
 
+    
+class Level4:
+    """Neural Net"""
+
+    def __init__(self, demos):
+        # step 1: stack every state row into one table, every action row into another
+        # step 2: build the net
+        # step 3: train it
+
+        self.states = []
+        self.actions = []
+        self.tValues = []
+        
+        for recording in demos:
+
+            numTs = len(recording["state"])
+
+            for t in range(numTs):
+
+                currentState = recording["state"][t]
+                currentAction = recording["action"][t]
+                
+
+                self.states.append(currentState)
+                self.actions.append(currentAction)
+                self.tValues.append(t)
+
+        self.states = np.array(self.states)
+        self.actions = np.array(self.actions)
+        self.tValues = np.array(self.tValues)
+
+
+
+
+        # step 2: build the net
+        self.net = nn.Sequential(
+            nn.Linear(7, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, 6),
+        )
+
+        # tables → tensors, divided by 100 so the numbers are small (about −1 to 1); nets like small numbers
+        X = torch.tensor(self.states, dtype=torch.float32) / 100
+        Y = torch.tensor(self.actions, dtype=torch.float32) / 100
+        Z = torch.tensor(self.tValues, dtype=torch.float32) / 600
+        X = torch.column_stack([X, Z])
+
+        # how to score a guess: the average miss, same idea as the judge's joint miss
+        lossFn = nn.L1Loss()
+
+        # the thing that nudges the weights; lr = how big each nudge is
+        optimizer = torch.optim.Adam(self.net.parameters(), lr=0.001)
+
+
+        for i in range(10000):
+
+            noisyX = X.clone()
+            noisyX[:, :6] += torch.randn_like(noisyX[:, :6]) * 0.03   # ~3° of random jiggle on the 6 joints (not t)
+            guess = self.net(noisyX)        # 1. guess, for every row at once
+            loss = lossFn(guess, Y)    # 2. check: how far off
+            optimizer.zero_grad()      # 3a. clear last step's blame
+            loss.backward()            # 3b. blame: which way should each weight move
+            optimizer.step()           # 4. nudge every weight
+
+            if ((i % 100) == 0):
+                print(i, loss.item() * 100)
+
+        
+    def act(self, state, t):
+        # step 4: ask the net
+        # numpy → tensor
+        state2Tesnor = torch.tensor(state, dtype=torch.float32) / 100
+        t2Tensor = torch.tensor(t, dtype=torch.float32) / 600
+
+        state2Tesnor = torch.cat([state2Tesnor, t2Tensor.reshape(1)])
+
+        guess = self.net(state2Tesnor)
+
+        updated = guess * 100
+
+
+
+        # tensor → numpy (detach = "stop remembering the math for blame, I'm just using the answer")
+        return updated.detach().numpy()
 
 # ---------------------------------------------------------------------------
 # Playground: only runs when YOU run  python brains.py
 # (the judge skips everything below this line)
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-       # ---- Level3 test: 2 fake recordings with state AND action ----
-    lookup_demos = [
-        # recording 0: van on the right
-        {"episode": 0,
-         "state": np.array([
-            [ 0, -90, 90, 70, 0,  2],
-            [ 1, -89, 89, 70, 0,  5],
-            [ 3, -86, 86, 69, 0, 15],
-            [ 6, -81, 82, 67, 0, 35],
-         ], dtype=float),
-         "action": np.array([
-            [ 2, -88, 88, 70, 0, 10],
-            [ 5, -84, 84, 68, 0, 30],
-            [ 8, -78, 80, 66, 0, 45],
-            [10, -72, 76, 64, 0, 45],
-         ], dtype=float)},
-        # recording 1: van on the left
-        {"episode": 1,
-         "state": np.array([
-            [ 0, -90, 90, 70, 0,  2],
-            [-1, -89, 89, 70, 0,  6],
-            [-4, -85, 86, 69, 1, 18],
-            [-8, -80, 82, 67, 2, 38],
-         ], dtype=float),
-         "action": np.array([
-            [ -2, -88, 88, 70, 0, 10],
-            [ -6, -83, 85, 68, 1, 30],
-            [-10, -77, 81, 66, 2, 45],
-            [-14, -70, 77, 64, 2, 45],
-         ], dtype=float)},
-    ]
+    from van_data import load_demos
+    real_demos, real_test = load_demos()
+    brain4 = Level4(real_demos)
 
-    brain3 = Level3(lookup_demos)
+    # PyTorch wants a "tensor" (its version of a numpy array) instead of a numpy array
+    x = torch.tensor(brain4.states, dtype=torch.float32)
+    guess = brain4.net(x)
+    print(guess.shape, "  should be torch.Size([5, 6])")
+    print(guess)
 
-    # same example as in chat: closest is recording 0, t=3
-    print(brain3.act(np.array([5, -82, 83, 68, 0, 30], dtype=float), 0), "  should be [ 10 -72 76 64 0 45]")
-    # closest is recording 1, t=3
-    print(brain3.act(np.array([-7, -81, 83, 67, 2, 35], dtype=float), 0), "  should be [-14 -70 77 64 2 45]")
-    # arm at rest: BOTH recordings match perfectly. which one did yours pick?
-    print(brain3.act(np.array([0, -90, 90, 70, 0, 2], dtype=float), 0), "  should be [2 ...] or [-2 ...]")
+    # count every weight and offset in the net
+    print(sum(p.numel() for p in brain4.net.parameters()), "  should be 4998")

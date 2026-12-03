@@ -10,3 +10,6 @@ __pycache__/
 outputs/
 colab/*.zip
 sim/SO-ARM100/
+
+# Claude Code local settings (preview config, etc.)
+.claude/
