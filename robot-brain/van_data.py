@@ -12,6 +12,9 @@ Each demo is a dict:
     demo["action"]  numpy array (T, 6)  where the leader arm TOLD it to go at that frame
     demo["van"]     numpy array (2,)    where the van was on the table (x, y in cm, robot base = 0, 0)
     demo["box"]     numpy array (2,)    where the van got dropped into the box (x, y in cm)
+    demo["grab_pose"] numpy array (6,)  your 6 joint angles at the moment you closed the gripper on the van
+    demo["drop_pose"] numpy array (6,)  your 6 joint angles at the moment you opened it over the box
+    demo["start_moving"] a frame number: the first frame where you moved the arm (before it, you sat still)
     demo["episode"] which episode of the dataset it is (0-49)
 
 T = number of frames (30 per second, so ~480 frames = 16 s).
@@ -107,6 +110,9 @@ def load_demos():
         state = np.stack(g["observation.state"].values).astype(np.float32)
         action = np.stack(g["action"].values).astype(np.float32)
         grab, release = find_grab_and_release(action[:, 5])
+        # first frame where any joint you commanded is more than 3 degrees from where it started
+        moved = np.abs(action - action[0]).max(axis=1) > 3
+        start_moving = int(np.argmax(moved)) if moved.any() else 0
         van3 = arm.tip_cm(state[grab])
         box3 = arm.tip_cm(state[release])
         demo = {
@@ -115,6 +121,9 @@ def load_demos():
             "action": action,
             "van": van3[:2].copy(),
             "box": box3[:2].copy(),
+            "grab_pose": state[grab].copy(),
+            "drop_pose": state[release].copy(),
+            "start_moving": start_moving,
             # extra info the judge uses
             "_van3": van3,
             "_box3": box3,

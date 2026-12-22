@@ -11,6 +11,7 @@ Learning robotics with an SO-101 arm and LeRobot.
 | `sim/` | First MuJoCo scripts (wiggle, poses, leader/follower). The robot model lives in `sim/SO-ARM100/`. |
 | `html-explanations/` | Explainer pages for the `sim/` scripts. |
 | `colab/` | Stuff for training on Google Colab. |
+| `quirks-log.md` | Every interesting quirk or problem hit along the way (startup idea material). |
 
 ## Not in git (too big, or not mine)
 

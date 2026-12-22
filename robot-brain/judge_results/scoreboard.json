@@ -38,5 +38,37 @@
     "solo": 21.63861021126305,
     "ms_per_frame": 0.034780979592162926,
     "when": "2026-12-03T14:45:21"
+  },
+  "Bonus2": {
+    "nickname": "Net + Eyes",
+    "vans": 0,
+    "quiz": 2.4365165880209148,
+    "solo": 18.879921104670423,
+    "ms_per_frame": 0.038256171427823546,
+    "when": "2026-12-20T18:30:27"
+  },
+  "Bonus3": {
+    "nickname": "Easy version as it has drop and open positions in the neural network",
+    "vans": 1,
+    "quiz": 2.5417273010702064,
+    "solo": 19.12482201745854,
+    "ms_per_frame": 0.03853983348875328,
+    "when": "2026-12-21T15:37:11"
+  },
+  "Bonus3_5": {
+    "nickname": "Bonus 3 + weighted gripper rows",
+    "vans": 0,
+    "quiz": 3.0728889918868814,
+    "solo": 45.31277488072065,
+    "ms_per_frame": 0.03711097540053048,
+    "when": "2026-12-21T15:46:53"
+  },
+  "Bonus3_6": {
+    "nickname": "Bonus 3 + skip the still start",
+    "vans": 0,
+    "quiz": 2.9560301010393046,
+    "solo": 34.79805377310269,
+    "ms_per_frame": 0.03620154650451772,
+    "when": "2026-12-21T16:44:52"
   }
 }

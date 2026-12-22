@@ -60,7 +60,8 @@ class BrainError(Exception):
 # --------------------------------------------------------------------------------------
 def class_name(level):
     if level.lower().startswith("bonus"):
-        return "Bonus" + level[5:]
+        # bonus3.5 -> Bonus3_5 (a class name can't have a dot in it)
+        return "Bonus" + level[5:].replace(".", "_")
     if level.startswith("Level"):
         return level
     return f"Level{int(level)}"
@@ -83,7 +84,9 @@ class Driver:
     def __init__(self, brain):
         self.brain = brain
         params = inspect.signature(brain.act).parameters
-        self.wants_van = "van" in params
+        # act() can ask for any of these by naming them as parameters; the judge passes
+        # the hidden demo's value: van, box (x, y in cm), grab_pose, drop_pose (6 angles).
+        self.wants = [k for k in ("van", "box", "grab_pose", "drop_pose") if k in params]
         # If act() has a parameter called "recording", the judge always passes 0.
         self.wants_recording = "recording" in params
         self.seconds = []
@@ -92,12 +95,10 @@ class Driver:
         if hasattr(self.brain, "reset"):
             self.brain.reset()
 
-    def act(self, state, t, van):
+    def act(self, state, t, demo):
         state = np.array(state, dtype=float)
         start = time.perf_counter()
-        extra = {}
-        if self.wants_van:
-            extra["van"] = np.array(van, dtype=float)
+        extra = {k: np.array(demo[k], dtype=float) for k in self.wants}
         if self.wants_recording:
             extra["recording"] = 0
         out = self.brain.act(state, t, **extra)
@@ -164,7 +165,7 @@ class Sim:
 # --------------------------------------------------------------------------------------
 def quiz(driver, demo):
     driver.reset()
-    guesses = np.array([driver.act(s, t, demo["van"]) for t, s in enumerate(demo["state"])])
+    guesses = np.array([driver.act(s, t, demo) for t, s in enumerate(demo["state"])])
     return guesses, np.abs(guesses - demo["action"]).mean(axis=0)
 
 
@@ -184,7 +185,7 @@ def solo_run(driver, sim, demo):
     status = "reaching..."
     for t in range(len(demo["state"]) + EXTRA_FRAMES):
         s = sim.state()
-        a = driver.act(s, t, demo["van"])
+        a = driver.act(s, t, demo)
         command = a.copy()
         if phase == "held":
             # The van is between the fingers, so the gripper can't close past it.
@@ -472,7 +473,7 @@ def make_video(path, name, sim, demo, run, spot):
 # --------------------------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser(description="Grade a brain from brains.py")
-    parser.add_argument("level", help="0, 1, 2, 3, 4, bonus, bonus2, or 'scores'")
+    parser.add_argument("level", help="0, 1, 2, 3, 4, bonus2, bonus3, bonus3.5, bonus3.6, or 'scores'")
     parser.add_argument("--spot", type=int, default=1, choices=range(1, 6), help="which test spot gets the video")
     parser.add_argument("--no-video", action="store_true", help="skip the video")
     parser.add_argument("--no-open", action="store_true", help="don't pop open the graph and video")
@@ -543,6 +544,18 @@ def main():
     make_graph(graph, name, nickname, test, runs, args.spot, scores)
     print(f"\ngraph: {graph}")
     opened = [graph]
+    net = getattr(brain, "net", None)
+    if net is not None and hasattr(net, "modules"):
+        try:
+            import draw_net
+
+            net_pic = RESULTS / f"{name.lower()}_net.png"
+            params = list(inspect.signature(brain.act).parameters)
+            draw_net.draw_net(net, net_pic, title=f"{name}: {nickname}", params=params)
+            print(f"net picture: {net_pic}")
+            opened.append(net_pic)
+        except Exception as e:
+            print(f"(couldn't draw the net: {e})")
     if not args.no_video:
         video = RESULTS / f"{name.lower()}_spot{args.spot}.mp4"
         print("making the video...")
